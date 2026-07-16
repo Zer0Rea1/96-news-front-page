@@ -1,0 +1,30 @@
+/*
+ * Font wiring.
+ *
+ * The default typeface (Noto Nastaliq Urdu) is loaded from Google Fonts in
+ * index.html. This file is where self-hosted faces are declared.
+ *
+ * To self-host Jameel Noori Nastaleeq (or any custom Nastaliq font):
+ *   1. Put the file in public/fonts/, e.g. public/fonts/JameelNooriNastaleeq.woff2
+ *      (woff2 preferred; ttf/otf also work).
+ *   2. Uncomment the @font-face block below and fix the url()/format() to match
+ *      your file.
+ *   3. Make sure the font-family name here matches `cssFamily` for the
+ *      'jameel-noori' entry in src/config/fonts.ts.
+ *   4. Select it in the UI, or set DEFAULT_FONT_ID = 'jameel-noori' in fonts.ts.
+ *
+ * The @font-face family name is the single source of truth shared by CSS
+ * rendering and Pretext's canvas measurement, so they can never drift.
+ */
+
+/*
+@font-face {
+  font-family: "Jameel Noori Nastaleeq";
+  src:
+    url("/fonts/JameelNooriNastaleeq.woff2") format("woff2"),
+    url("/fonts/JameelNooriNastaleeq.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+*/

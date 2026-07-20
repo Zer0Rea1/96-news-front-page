@@ -16,15 +16,34 @@
  * Both paths await `document.fonts.ready` first, and fonts are embedded into
  * the capture so the Nastaliq face survives serialization.
  */
-import { toCanvas } from 'html-to-image'
+import { toCanvas, getFontEmbedCSS } from 'html-to-image'
 import { jsPDF } from 'jspdf'
 import { PAGE } from '../config/page'
 
+/**
+ * Inline the @font-face rules (with the woff2 bytes as data URLs) once, then
+ * reuse the string for every sheet. Fonts are self-hosted (same origin), so
+ * this fetch always succeeds — the reason the Urdu font used to drop out on
+ * mobile was that a cross-origin CDN font could not be embedded there.
+ */
+async function embedFontCss(sheet: HTMLElement): Promise<string> {
+  try {
+    return await getFontEmbedCSS(sheet)
+  } catch {
+    // If embedding fails for any reason, fall back to letting html-to-image
+    // resolve fonts itself rather than aborting the export.
+    return ''
+  }
+}
+
 /** Rasterize one sheet element at export scale via SVG foreignObject. */
-async function rasterizeSheet(sheet: HTMLElement): Promise<HTMLCanvasElement> {
+async function rasterizeSheet(sheet: HTMLElement, fontEmbedCSS: string): Promise<HTMLCanvasElement> {
   return toCanvas(sheet, {
     pixelRatio: PAGE.exportScale,
     backgroundColor: '#ffffff',
+    // Reuse the pre-computed embedded fonts so the Nastaliq face is baked into
+    // every capture, on every device.
+    fontEmbedCSS,
     // The preview stack is CSS-scaled to fit the panel; capture at the
     // sheet's real layout size, not its visually transformed size.
     width: sheet.offsetWidth,
@@ -51,8 +70,10 @@ function triggerDownload(href: string, filename: string): void {
 export async function exportPng(stack: HTMLElement, basename: string): Promise<void> {
   await document.fonts.ready
   const sheets = collectSheets(stack)
+  if (sheets.length === 0) return
+  const fontEmbedCSS = await embedFontCss(sheets[0]!)
   for (let i = 0; i < sheets.length; i++) {
-    const canvas = await rasterizeSheet(sheets[i]!)
+    const canvas = await rasterizeSheet(sheets[i]!, fontEmbedCSS)
     const suffix = sheets.length > 1 ? `-p${i + 1}` : ''
     triggerDownload(canvas.toDataURL('image/png'), `${basename}${suffix}.png`)
   }
@@ -77,12 +98,13 @@ export async function exportPdf(stack: HTMLElement, basename: string): Promise<v
 
   const firstFormat = formatFor(sheets[0]!)
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: firstFormat })
+  const fontEmbedCSS = await embedFontCss(sheets[0]!)
 
   for (let i = 0; i < sheets.length; i++) {
     const sheet = sheets[i]!
     const format = formatFor(sheet)
     if (i > 0) pdf.addPage(format, 'portrait')
-    const canvas = await rasterizeSheet(sheet)
+    const canvas = await rasterizeSheet(sheet, fontEmbedCSS)
     // JPEG keeps the PDF size sane at 3× A3 raster; quality 0.95 is visually lossless here.
     const dataUrl = canvas.toDataURL('image/jpeg', 0.95)
     const imageHeightMm = format[0] * (sheet.offsetHeight / sheet.offsetWidth)

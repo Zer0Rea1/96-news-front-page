@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Print-ready front-page generator for Daily 96 News Lahore, with Pretext-powered RTL Urdu column flow.",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
